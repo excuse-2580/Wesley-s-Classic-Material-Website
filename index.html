@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<!--
+  设计判断（general-editorial 结构基础 + 用户指定 Material Design 3 / 谷歌设计语言）
+  1. 视觉锚点：Material You 色彩令牌 + 大圆角卡片 + 药丸按钮，整页像一台「Material 应用」。
+  2. 主色相：巧克力棕（primary #7A4E32），底色 surface 暖白，点缀色为青色（teal）容器色。
+  3. 色系：明暗两套 M3 令牌（primary / surface / surface-container / outline-variant），CSS 变量切换。
+  4. 底色节奏：页面只有一种 surface 底，层次靠卡片容器色与海拔阴影；不铺纹理。
+  5. 封面：结构开场——超大 Display 级标题「你好，我是威斯」+ 别名 chips + 一个填充按钮，第一眼即 Material。
+  6. 编辑标记：M3 圆点小圆片（像素风小圆点），贯穿章节眉标。
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#FDFBF7">
+<title>威斯的个人网站 · Material 版</title>
+<script>
+/* 首屏主题初始化：只读偏好，不写 storage，避免首屏闪白 */
+(() => {
+  let saved = null;
+  try { saved = localStorage.getItem('weiss-md-theme'); } catch (e) {}
+  let mq = null;
+  try { mq = window.matchMedia('(prefers-color-scheme: dark)'); } catch (e) { mq = null; }
+  /* 系统配色永远优先；系统问不出来时才用手动选择兜底 */
+  const dark = mq ? mq.matches : saved === 'dark';
+  if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+})();
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --primary: #7A4E32;
+    --on-primary: #FFFFFF;
+    --primary-container: #F0DCCE;
+    --on-primary-container: #2E1A0E;
+    --secondary-container: #C4E8E8;
+    --on-secondary-container: #0C3B3D;
+    --surface: #FDFBF7;
+    --surface-dim: #D8CEC4;
+    --surface-container-low: #F7F1EA;
+    --surface-container: #F1E9E0;
+    --surface-container-high: #EAE1D6;
+    --on-surface: #221A13;
+    --on-surface-variant: #5C4A3B;
+    --outline: #857364;
+    --outline-variant: #D4C5B7;
+    --shadow-1: 0 1px 2px rgba(0,0,0,0.30), 0 1px 3px 1px rgba(0,0,0,0.15);
+    --shadow-2: 0 1px 2px rgba(0,0,0,0.30), 0 2px 6px 2px rgba(0,0,0,0.15);
+    --shadow-3: 0 4px 8px 3px rgba(0,0,0,0.15), 0 1px 3px rgba(0,0,0,0.30);
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --primary: #E3BE9E;
+    --on-primary: #40291A;
+    --primary-container: #5B4030;
+    --on-primary-container: #F7DFCC;
+    --secondary-container: #2E4F50;
+    --on-secondary-container: #BEE7E6;
+    --surface: #17110D;
+    --surface-dim: #17110D;
+    --surface-container-low: #201813;
+    --surface-container: #261E18;
+    --surface-container-high: #312822;
+    --on-surface: #F0E4DA;
+    --on-surface-variant: #D1C0B2;
+    --outline: #9B897B;
+    --outline-variant: #50433A;
+    --shadow-1: 0 1px 2px rgba(0,0,0,0.55), 0 1px 3px 1px rgba(0,0,0,0.35);
+    --shadow-2: 0 1px 2px rgba(0,0,0,0.55), 0 2px 6px 2px rgba(0,0,0,0.35);
+    --shadow-3: 0 4px 8px 3px rgba(0,0,0,0.35), 0 1px 3px rgba(0,0,0,0.55);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; overflow-x: clip; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  html, body { margin: 0; padding: 0; background: var(--surface); }
+  body {
+    color: var(--on-surface);
+    font-family: "PingFang SC", "Noto Sans CJK SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", sans-serif;
+    font-size: 16px;
+    line-height: 1.7;
+    transition: background 0.25s ease, color 0.25s ease;
+  }
+  .wrap { padding-left: 20px; padding-right: 20px; max-width: 680px; margin: 0 auto; }
+  a:focus-visible, button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  section[id] { scroll-margin-top: 76px; }
+
+  /* ---------- 顶栏 ---------- */
+  .appbar {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--surface); /* 旧内核回退：不支持 color-mix 时顶栏不透明 */
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .appbar-in {
+    max-width: 680px; margin: 0 auto;
+    padding: 10px 20px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .appbar .logo {
+    width: 40px; height: 40px; border-radius: 14px;
+    background: var(--primary-container); color: var(--on-primary-container);
+    display: grid; place-items: center; font-weight: 700; font-size: 15px; flex: none;
+  }
+  .appbar .title { font-size: 18px; font-weight: 600; letter-spacing: 0.01em; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .icon-btn {
+    width: 44px; height: 44px; flex: none;
+    border: none; border-radius: 50%;
+    background: transparent; color: var(--on-surface-variant);
+    display: grid; place-items: center; cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .icon-btn:hover { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
+  .icon-btn:active { background: color-mix(in srgb, var(--on-surface) 12%, transparent); }
+
+  /* ---------- 首屏 ---------- */
+  .hero { padding: 44px 0 10px; }
+  .hero .kicker {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 600; letter-spacing: 0.18em;
+    background: var(--primary-container); color: var(--on-primary-container);
+    padding: 6px 14px; border-radius: 999px; margin: 0 0 18px;
+  }
+  .hero h1 {
+    margin: 0 0 14px;
+    font-size: clamp(40px, 11vw, 56px);
+    line-height: 1.15; font-weight: 700; letter-spacing: 0.01em;
+  }
+  .hero h1 .hl { color: var(--primary); }
+  .hero .lede { margin: 0 0 22px; font-size: 17px; color: var(--on-surface-variant); max-width: 34em; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 26px; padding: 0; list-style: none; }
+  .chip {
+    font-size: 13.5px; font-weight: 500;
+    padding: 7px 14px; border-radius: 999px;
+    background: var(--surface-container-high); color: var(--on-surface-variant);
+    border: 1px solid var(--outline-variant);
+  }
+  .chip.on { background: var(--secondary-container); color: var(--on-secondary-container); border-color: transparent; }
+
+  /* ---------- 按钮 ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 48px; padding: 0 26px;
+    border-radius: 999px; border: none; cursor: pointer;
+    font-family: inherit; font-size: 15.5px; font-weight: 600;
+    text-decoration: none;
+    transition: box-shadow 0.15s ease, transform 0.1s ease, background 0.15s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-filled { background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-1); }
+  .btn-filled:hover { box-shadow: var(--shadow-2); }
+  .btn-outlined { background: transparent; color: var(--primary); border: 1px solid var(--outline); }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
+
+  /* ---------- 章节标题 ---------- */
+  section { padding-top: 44px; }
+  .sec-head { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; }
+  .sec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); flex: none; }
+  .sec-head .en { font-size: 12.5px; font-weight: 600; letter-spacing: 0.22em; color: var(--on-surface-variant); }
+  h2 { margin: 0 0 18px; font-size: 28px; line-height: 1.3; font-weight: 700; letter-spacing: 0.01em; }
+  p { margin: 0 0 14px; }
+
+  /* ---------- 卡片 ---------- */
+  .card {
+    background: var(--surface-container-low);
+    border-radius: 20px;
+    padding: 22px 20px;
+    box-shadow: var(--shadow-1);
+  }
+  .card.elev { background: var(--surface-container); box-shadow: var(--shadow-2); }
+
+  /* ---------- 我是谁 ---------- */
+  .fact-list { list-style: none; margin: 0; padding: 0; }
+  .fact-list li {
+    display: grid; grid-template-columns: 4.5em 1fr; column-gap: 16px;
+    padding: 13px 0; border-top: 1px solid var(--outline-variant);
+  }
+  .fact-list li:first-child { border-top: 0; padding-top: 2px; }
+  .fact-list li:last-child { padding-bottom: 2px; }
+  .fact-list .k { color: var(--primary); font-size: 14.5px; font-weight: 600; padding-top: 2px; }
+  .fact-list .v { font-size: 16px; }
+
+  /* ---------- 游戏柜 ---------- */
+  .game-list { list-style: none; margin: 0; padding: 0; }
+  .game-list li {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 14px;
+    padding: 13px 0; border-top: 1px solid var(--outline-variant);
+  }
+  .game-list li:first-child { border-top: 0; padding-top: 2px; }
+  .game-list li:last-child { padding-bottom: 2px; }
+  .game-list .g { font-size: 16px; font-weight: 600; min-width: 0; }
+  .game-list .g small { display: block; font-weight: 400; font-size: 13px; color: var(--on-surface-variant); margin-top: 2px; }
+  .game-list .d {
+    font-size: 13.5px; font-weight: 500; white-space: nowrap; flex: none;
+    background: var(--secondary-container); color: var(--on-secondary-container);
+    padding: 4px 12px; border-radius: 999px;
+  }
+  .games-note { margin-top: 14px; margin-bottom: 0; font-size: 14px; color: var(--on-surface-variant); }
+  .games-note + .games-note { margin-top: 8px; }
+  .stat-row { display: flex; gap: 10px; margin: 0 0 18px; }
+  .stat {
+    flex: 1; min-width: 0;
+    background: var(--surface-container-high);
+    border-radius: 16px; padding: 12px 8px; text-align: center;
+  }
+  .stat strong { display: block; font-size: 20px; font-weight: 700; color: var(--primary); line-height: 1.3; }
+  .stat span { font-size: 12.5px; color: var(--on-surface-variant); }
+
+  /* ---------- 游戏柜收起展开 ---------- */
+  .games-toggle {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 44px; padding: 0 18px;
+    border: none; border-radius: 999px; cursor: pointer;
+    background: var(--secondary-container); color: var(--on-secondary-container);
+    font-family: inherit; font-size: 14.5px; font-weight: 600;
+    transition: background 0.15s ease;
+  }
+  .games-toggle:hover { background: color-mix(in srgb, var(--secondary-container) 80%, var(--primary) 20%); }
+  .games-toggle .chev { transition: transform 0.35s ease; flex: none; }
+  .games-body {
+    display: grid; grid-template-rows: 1fr;
+    transition: grid-template-rows 0.4s ease;
+  }
+  .games-body > .games-inner { overflow: hidden; min-height: 0; }
+  .games-body.collapsed { grid-template-rows: 0fr; }
+  .games-toggle[aria-expanded="true"] .chev { transform: rotate(-180deg); }
+
+  /* ---------- 我的网站 ---------- */
+  .site-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  @media (min-width: 560px) { .site-grid { grid-template-columns: repeat(3, 1fr); } }
+  .site-card {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface-container-low);
+    border-radius: 16px; padding: 12px;
+    box-shadow: var(--shadow-1);
+    text-decoration: none; color: var(--on-surface);
+    transition: transform 0.12s ease, box-shadow 0.15s ease;
+  }
+  .site-card:hover { box-shadow: var(--shadow-2); }
+  .site-card:active { transform: scale(0.97); }
+  .site-card .av {
+    width: 38px; height: 38px; flex: none;
+    border-radius: 50%; display: grid; place-items: center;
+    color: #fff; font-weight: 700; font-size: 15px;
+  }
+  .site-card .t { min-width: 0; }
+  .site-card .t b { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; }
+  .site-card .t small { display: block; font-size: 12px; color: var(--on-surface-variant); line-height: 1.4; margin-top: 2px; }
+  .sites-note { margin: 14px 0 0; font-size: 14px; color: var(--on-surface-variant); }
+
+  /* ---------- 我的网站：小球开合（模仿安卓 11 退出桌面动画） ---------- */
+  .sites-stage { display: flex; align-items: center; gap: 14px; min-height: 76px; }
+  .sites-ball {
+    width: 76px; height: 76px; flex: none; padding: 0;
+    border: none; border-radius: 50%; cursor: pointer;
+    background: linear-gradient(135deg, var(--primary), #0097A7);
+    color: #FFFFFF; display: grid; place-items: center;
+    box-shadow: var(--shadow-2);
+    transition: transform 0.15s ease, opacity 0.35s ease;
+  }
+  .sites-ball:hover { box-shadow: var(--shadow-3); }
+  .sites-ball:active { transform: scale(0.92); }
+  .sites-ball.hide { opacity: 0; transform: scale(0.3); pointer-events: none; }
+  .sites-hint { font-size: 14px; color: var(--on-surface-variant); }
+  #sitesBody { display: none; }
+  #sitesBody.open { display: block; animation: sitesOpen 0.6s cubic-bezier(0.2, 0, 0, 1) both; }
+  #sitesBody.closing { display: block; animation: sitesClose 0.5s cubic-bezier(0.2, 0, 0, 1) both; }
+  /* 从小球位置按圆形荡开（像点开圆形文件夹那样） */
+  @keyframes sitesOpen {
+    from { clip-path: circle(38px at var(--rx, 50%) var(--ry, 50%)); opacity: 0.5; }
+    40% { opacity: 1; }
+    to { clip-path: circle(160% at var(--rx, 50%) var(--ry, 50%)); opacity: 1; }
+  }
+  @keyframes sitesClose {
+    from { clip-path: circle(160% at var(--rx, 50%) var(--ry, 50%)); opacity: 1; }
+    to { clip-path: circle(38px at var(--rx, 50%) var(--ry, 50%)); opacity: 0.4; }
+  }
+  .sites-shrink {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 44px; padding: 0 18px; margin: 0 0 14px;
+    border: none; border-radius: 999px; cursor: pointer;
+    background: var(--secondary-container); color: var(--on-secondary-container);
+    font-family: inherit; font-size: 14.5px; font-weight: 600;
+    transition: background 0.15s ease;
+  }
+  .sites-shrink:hover { background: color-mix(in srgb, var(--secondary-container) 80%, var(--primary) 20%); }
+
+  /* ---------- 三点菜单 ---------- */
+  .menu-wrap { position: relative; flex: none; }
+  .menu {
+    position: absolute; right: 0; top: calc(100% + 6px); z-index: 30;
+    min-width: 180px; padding: 8px;
+    background: var(--surface-container); border-radius: 16px;
+    box-shadow: var(--shadow-3);
+    transform-origin: top right;
+    transform: scale(0.75); opacity: 0; visibility: hidden; pointer-events: none;
+    transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1), opacity 0.18s ease, visibility 0s 0.22s;
+  }
+  .menu.open {
+    transform: scale(1); opacity: 1; visibility: visible; pointer-events: auto;
+    transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1), opacity 0.18s ease;
+  }
+  .menu a, .menu button {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    min-height: 44px; padding: 0 14px;
+    border: none; background: transparent; color: var(--on-surface);
+    font-family: inherit; font-size: 15px; font-weight: 500;
+    text-decoration: none; text-align: left;
+    border-radius: 12px; cursor: pointer;
+  }
+  .menu a:hover, .menu button:hover { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
+  .toast {
+    position: fixed; left: 50%; bottom: 88px; z-index: 40;
+    transform: translateX(-50%) translateY(10px);
+    background: var(--on-surface); color: var(--surface);
+    font-size: 14px; font-weight: 500;
+    padding: 10px 20px; border-radius: 999px;
+    box-shadow: var(--shadow-2);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ---------- 此刻 ---------- */
+  .now-list { list-style: none; margin: 0; padding: 0; }
+  .now-list li {
+    display: grid; grid-template-columns: 4.5em 1fr; column-gap: 16px;
+    padding: 13px 0; border-top: 1px solid var(--outline-variant); font-size: 16px;
+  }
+  .now-list li:first-child { border-top: 0; padding-top: 2px; }
+  .now-list li:last-child { padding-bottom: 2px; }
+  .now-list .k { color: var(--primary); font-size: 14.5px; font-weight: 600; padding-top: 2px; }
+
+  /* ---------- FAB ---------- */
+  .fab {
+    position: fixed; right: 18px; bottom: 18px; z-index: 20;
+    height: 56px; padding: 0 20px; border: none; border-radius: 18px;
+    background: var(--primary-container); color: var(--on-primary-container);
+    font-family: inherit; font-size: 15px; font-weight: 600;
+    box-shadow: var(--shadow-3); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px;
+    text-decoration: none;
+    transition: transform 0.12s ease, box-shadow 0.15s ease;
+  }
+  .fab:active { transform: scale(0.95); }
+
+  /* ---------- 页脚 ---------- */
+  footer { max-width: 680px; margin: 56px auto 0; padding: 0 20px 96px; }
+  footer .card { text-align: center; padding: 26px 20px; }
+  footer p { margin: 0 0 6px; font-size: 14px; color: var(--on-surface-variant); }
+  footer p:last-child { margin-bottom: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn, .fab, .icon-btn, .games-toggle, .games-toggle .chev, .games-body, .menu, .toast, .sites-ball, .sites-shrink { transition: none; }
+    #sitesBody.open, #sitesBody.closing { animation: none; }
+    .btn:active, .fab:active { transform: none; }
+  }
+</style>
+</head>
+<body data-visualization-style="general-editorial">
+
+  <!-- 顶栏 -->
+  <div class="appbar" id="top">
+    <div class="appbar-in">
+      <span class="logo" aria-hidden="true">W</span>
+      <span class="title">威斯的个人网站</span>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="切换到深色模式" aria-pressed="false">
+        <svg id="themeIcon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36A6.99 6.99 0 0 1 12 3z"/></svg>
+      </button>
+      <div class="menu-wrap">
+        <button class="icon-btn" id="menuBtn" type="button" aria-label="更多选项" aria-expanded="false" aria-controls="moreMenu">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>
+        </button>
+        <div class="menu" id="moreMenu" aria-label="更多选项">
+          <button type="button" id="copyUrlBtn">复制网址</button>
+          <a href="https://fursuit.tv/@LTxiaoye" target="_blank" rel="noopener">扩列</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <!-- 首屏 -->
+    <header class="hero wrap">
+      <span class="kicker">MATERIAL EDITION</span>
+      <h1>你好，<br>我是<span class="hl">威斯</span></h1>
+      <p class="lede">山东枣庄人，爱音游、爱游戏、爱折腾网页。这里是我的小站，按谷歌的设计语言重新装修了一遍。</p>
+      <ul class="chip-row" aria-label="别名">
+        <li class="chip on">小威</li>
+        <li class="chip">威士</li>
+        <li class="chip">温森</li>
+        <li class="chip">小夜</li>
+        <li class="chip">墨影</li>
+        <li class="chip">墨夜</li>
+        <li class="chip">灰影</li>
+      </ul>
+      <div class="btn-row">
+        <a class="btn btn-filled" href="#who">认识一下我</a>
+        <a class="btn btn-outlined" href="https://excuse-2580.github.io/and-you-are-a-good-day-do-you-want/#profile" target="_blank" rel="noopener">看我的扩列条</a>
+      </div>
+    </header>
+
+    <!-- 我是谁 -->
+    <section class="wrap" id="who">
+      <div class="sec-head"><span class="sec-dot" aria-hidden="true"></span><span class="en">WHO</span></div>
+      <h2>我是谁</h2>
+      <div class="card">
+        <ul class="fact-list">
+          <li><span class="k">名字</span><span class="v">威斯，外号一大串——名字很多，人只有一个。</span></li>
+          <li><span class="k">生日</span><span class="v">7 月 10 日</span></li>
+          <li><span class="k">老家</span><span class="v">山东枣庄</span></li>
+          <li><span class="k">经历</span><span class="v">之前在河南驻马店的工地上干活，<time datetime="2026-11">2026 年 11 月</time>回了山东。电脑暂时不在手边，但网页还能接着做。</span></li>
+          <li><span class="k">爱好</span><span class="v">音游、游戏、折腾网页；最近在补怪盗基德 1412（中配），听歌偏纯音乐、英文和日文。</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 游戏柜 -->
+    <section class="wrap" id="games">
+      <div class="sec-head"><span class="sec-dot" aria-hidden="true"></span><span class="en">GAMES</span></div>
+      <h2>游戏柜</h2>
+      <div class="card elev">
+        <div class="stat-row" aria-label="游戏库总览">
+          <div class="stat"><strong>835</strong><span>款游戏</span></div>
+          <div class="stat"><strong>200h</strong><span>总时长</span></div>
+          <div class="stat"><strong>15h</strong><span>最近两周</span></div>
+        </div>
+        <button class="games-toggle" id="gamesToggle" type="button" aria-expanded="false" aria-controls="gamesBody">
+          时长榜
+          <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.41 8.58 12 13.17l4.59-4.59L18 10l-6 6-6-6 1.41-1.42z"/></svg>
+        </button>
+        <div class="games-body collapsed" id="gamesBody">
+          <div class="games-inner">
+            <ul class="game-list">
+              <li><span class="g">王者荣耀<small>我弟的战绩</small></span><span class="d">23.1h</span></li>
+              <li><span class="g">蛋仔派对 · 测试服<small>弟妹的战绩</small></span><span class="d">18.9h</span></li>
+              <li><span class="g">Phigros<small>我自己玩得最久的</small></span><span class="d">5.2h</span></li>
+              <li><span class="g">我的世界<small>国服 2.9h + 国际服 1.9h</small></span><span class="d">4.8h</span></li>
+              <li><span class="g">使命召唤手游</span><span class="d">2.6h</span></li>
+              <li><span class="g">荒野乱斗<small>2246 杯 · 白银 I</small></span><span class="d">2.5h</span></li>
+              <li><span class="g">Dude Theft Wars</span><span class="d">2.5h</span></li>
+              <li><span class="g">ROBLOX</span><span class="d">1.9h</span></li>
+              <li><span class="g">KARDS · 二战卡牌</span><span class="d">1.7h</span></li>
+              <li><span class="g">部落冲突 · 皇室战争</span><span class="d">1.6h</span></li>
+              <li><span class="g">三角洲行动<small>淡游中</small></span><span class="d">1.4h</span></li>
+              <li><span class="g">超级动物大逃杀 / Revolution Idle</span><span class="d">1.4h</span></li>
+            </ul>
+            <p class="games-note">音游成绩随手记：Phigros rks 5.35 · 蓝标 19，Milthm rks 2.44，节奏大师战力 1.10；舞萌是 2026 年 11 月入坑的街机新欢，附近没门店就先放着。</p>
+            <p class="games-note">时长来自游戏库截图（2026 年 12 月 2 日）。835 款里只有 109 款有时长记录，剩下 700 多款属于"看到就领，领完吃灰"。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 我的网站 -->
+    <section class="wrap" id="sites">
+      <div class="sec-head"><span class="sec-dot" aria-hidden="true"></span><span class="en">SITES</span></div>
+      <h2>我的网站</h2>
+      <div class="sites-stage">
+        <button class="sites-ball" id="sitesBall" type="button" aria-expanded="false" aria-controls="sitesBody" aria-label="打开我的网站">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
+        </button>
+        <span class="sites-hint" id="sitesHint">点一下小球，打开网站柜</span>
+      </div>
+      <div id="sitesBody">
+        <button class="sites-shrink" id="sitesShrink" type="button">收起成小球</button>
+        <div class="site-grid">
+        <a class="site-card" href="https://excuse-2580.github.io" target="_blank" rel="noopener"><span class="av" style="background:#009688" aria-hidden="true">主</span><span class="t"><b>个人主页</b><small>总入口 · 一切的起点</small></span></a>
+        <a class="site-card" href="https://excuse-2580.github.io/and-you-are-a-good-day-do-you-want/" target="_blank" rel="noopener"><span class="av" style="background:#FF4081" aria-hidden="true">扩</span><span class="t"><b>扩列条</b><small>交朋友用的档案页</small></span></a>
+        <a class="site-card" href="https://excuse-2580.github.io/mc-wiki/" target="_blank" rel="noopener"><span class="av" style="background:#66BB6A" aria-hidden="true">M</span><span class="t"><b>mc-wiki</b><small>MC 百科全书 · 从选版本开始</small></span></a>
+        <a class="site-card" href="https://excuse-2580.github.io/mc-commands/" target="_blank" rel="noopener"><span class="av" style="background:#8D6E63" aria-hidden="true">M</span><span class="t"><b>mc-commands</b><small>我的世界指令大全</small></span></a>
+        <a class="site-card" href="https://excuse-2580.github.io/game/" target="_blank" rel="noopener"><span class="av" style="background:#5C6BC0" aria-hidden="true">G</span><span class="t"><b>game</b><small>像素游乐场 · 小游戏合集</small></span></a>
+        <a class="site-card" href="https://excuse-2580.github.io/stick-fight/" target="_blank" rel="noopener"><span class="av" style="background:#EF5350" aria-hidden="true">S</span><span class="t"><b>stick-fight</b><small>火柴人格斗小游戏</small></span></a>
+        <a class="site-card" href="https://excuse-2580.github.io/Xbox-One/" target="_blank" rel="noopener"><span class="av" style="background:#26A69A" aria-hidden="true">X</span><span class="t"><b>Xbox-One</b><small>系统安全扫描（整活版）</small></span></a>
+        <a class="site-card" href="https://excuse-2580.github.io/earth-online/" target="_blank" rel="noopener"><span class="av" style="background:#42A5F5" aria-hidden="true">E</span><span class="t"><b>earth-online</b><small>确定要注销地球 online 账号？</small></span></a>
+        <a class="site-card" href="https://excuse-2580.github.io/blobify/" target="_blank" rel="noopener"><span class="av" style="background:#AB47BC" aria-hidden="true">B</span><span class="t"><b>blobify</b><small>变成那个东西</small></span></a>
+        <a class="site-card" href="https://excuse-2580.github.io/WebDewOS/" target="_blank" rel="noopener"><span class="av" style="background:#EF6C00" aria-hidden="true">W</span><span class="t"><b>WebDewOS</b><small>网页手机模拟器</small></span></a>
+        <a class="site-card" href="https://excuse-2580.github.io/webos/" target="_blank" rel="noopener"><span class="av" style="background:#29B6F6" aria-hidden="true">W</span><span class="t"><b>webos</b><small>网页操作系统</small></span></a>
+        <a class="site-card" href="https://excuse-2580.github.io/what-did-you-do-not-have/" target="_blank" rel="noopener"><span class="av" style="background:#7E57C2" aria-hidden="true">W</span><span class="t"><b>what-did-you-do-not-have</b><small>威斯的音乐盒（网页版）</small></span></a>
+        <a class="site-card" href="https://excuse-2580.github.io/from-now-and-you-get-gay-tube/" target="_blank" rel="noopener"><span class="av" style="background:#EC407A" aria-hidden="true">F</span><span class="t"><b>from-now-and-you-get-gay-tube</b><small>紫云盘</small></span></a>
+        <a class="site-card" href="https://excuse-2580.github.io/parents-home/" target="_blank" rel="noopener"><span class="av" style="background:#26C6DA" aria-hidden="true">P</span><span class="t"><b>parents-home</b><small>爸妈回来了吗</small></span></a>
+        <a class="site-card" href="https://excuse-2580.github.io/talking-guy/" target="_blank" rel="noopener"><span class="av" style="background:#689F38" aria-hidden="true">T</span><span class="t"><b>talking-guy</b><small>会说话的小人</small></span></a>
+        <a class="site-card" href="https://excuse-2580.github.io/the-new-York-vivo/" target="_blank" rel="noopener"><span class="av" style="background:#FF7043" aria-hidden="true">N</span><span class="t"><b>the-new-York-vivo</b><small>爸妈不在家 · 偷偷玩游戏图鉴</small></span></a>
+        <a class="site-card" href="https://excuse-2580.github.io/furry-card/" target="_blank" rel="noopener"><span class="av" style="background:#9E9D24" aria-hidden="true">F</span><span class="t"><b>furry-card</b><small>Furry 兽设名片</small></span></a>
+        <a class="site-card" href="https://excuse-2580.github.io/phone-detect/" target="_blank" rel="noopener"><span class="av" style="background:#5C6BC0" aria-hidden="true">P</span><span class="t"><b>phone-detect</b><small>你的手机是什么品牌？</small></span></a>
+        <a class="site-card" href="https://excuse-2580.github.io/xiaoye-qqbot/" target="_blank" rel="noopener"><span class="av" style="background:#F57F17" aria-hidden="true">夜</span><span class="t"><b>xiaoye-qqbot</b><small>小夜 QQBot · 离线跑大模型</small></span></a>
+        <a class="site-card" href="https://excuse-2580.github.io/old-system-app-store/" target="_blank" rel="noopener"><span class="av" style="background:#78909C" aria-hidden="true">老</span><span class="t"><b>old-system-app-store</b><small>老系统软件站 · 怀旧老软件下载</small></span></a>
+      </div>
+      <p class="sites-note">这 20 个都能打开，每张卡片下面写了它是干嘛的，挨个点着玩吧。</p>
+      </div>
+    </section>
+
+    <!-- 此刻 -->
+    <section class="wrap" id="now">
+      <div class="sec-head"><span class="sec-dot" aria-hidden="true"></span><span class="en">NOW</span></div>
+      <h2>此刻</h2>
+      <div class="card">
+        <ul class="now-list">
+          <li><span class="k">在看</span><span>怪盗基德 1412（中配）</span></li>
+          <li><span class="k">在听</span><span>纯音乐、英文歌、日文歌</span></li>
+          <li><span class="k">在玩</span><span>三角洲、Phigros，舞萌附近没门店就先放着</span></li>
+          <li><span class="k">在追更</span><span>「每天认识一个系统」，全年无休，每天早上一期</span></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- 回到顶部 FAB -->
+  <a class="fab" href="#top" id="fab">↑ 回顶部</a>
+
+  <footer>
+    <div class="card">
+      <p>这个网站由威斯和灵光一起完成。</p>
+      <p>© 威斯 · 2026 · Material 版</p>
+    </div>
+  </footer>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  const moon = '<path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36A6.99 6.99 0 0 1 12 3z"/>';
+  const sun = '<path d="M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0-5h1v3h-1V2zm0 17h1v3h-1v-3zM2 11h3v1H2v-1zm17 0h3v1h-3v-1zM4.2 5.6l.7-.7 2.1 2.1-.7.7-2.1-2.1zm12.8 12.8.7-.7 2.1 2.1-.7.7-2.1-2.1zM4.9 19.1l-.7-.7 2.1-2.1.7.7-2.1 2.1zM17.7 6.3l-.7-.7 2.1-2.1.7.7-2.1 2.1z"/>';
+
+  // 主题：data-theme 挂在 html 上，初始化不写 storage，只有点按钮才记
+  const btn = document.getElementById('themeBtn');
+  const icon = document.getElementById('themeIcon');
+  function apply(theme) {
+    if (theme === 'dark') {
+      root.setAttribute('data-theme', 'dark');
+      if (metaTheme) metaTheme.setAttribute('content', '#17110D');
+      if (icon) icon.innerHTML = sun;
+    } else {
+      root.removeAttribute('data-theme');
+      if (metaTheme) metaTheme.setAttribute('content', '#FDFBF7');
+      if (icon) icon.innerHTML = moon;
+    }
+    if (btn) {
+      btn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+      btn.setAttribute('aria-label', theme === 'dark' ? '切换到浅色模式' : '切换到深色模式');
+    }
+  }
+  apply(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      apply(next);
+      try { localStorage.setItem('weiss-md-theme', next); } catch (e) {}
+    });
+  }
+  // 系统配色永远优先：系统切换时始终跟随；手动选择只在系统问不出来时兜底
+  try {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const follow = () => apply(mq.matches ? 'dark' : 'light');
+    if (mq.addEventListener) mq.addEventListener('change', follow);
+    else if (mq.addListener) mq.addListener(follow);
+  } catch (e) {}
+
+  // 游戏柜收起展开：收起后对读屏隐藏
+  const gamesToggle = document.getElementById('gamesToggle');
+  const gamesBody = document.getElementById('gamesBody');
+  if (gamesToggle && gamesBody) {
+    const gamesInner = gamesBody.querySelector('.games-inner');
+    gamesToggle.addEventListener('click', () => {
+      const collapsed = gamesBody.classList.toggle('collapsed');
+      gamesToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      if (gamesInner) {
+        if (collapsed) gamesInner.setAttribute('inert', '');
+        else gamesInner.removeAttribute('inert');
+      }
+    });
+  }
+
+  // 我的网站：小球开合（模仿安卓 11 退出桌面的缩放动画）
+  const sitesBall = document.getElementById('sitesBall');
+  const sitesBody = document.getElementById('sitesBody');
+  const sitesShrink = document.getElementById('sitesShrink');
+  const sitesHint = document.getElementById('sitesHint');
+  function revealOrigin() {
+    if (!sitesBody || !sitesBall) return;
+    const br = sitesBody.getBoundingClientRect();
+    const ba = sitesBall.getBoundingClientRect();
+    sitesBody.style.setProperty('--rx', Math.round(ba.left + ba.width / 2 - br.left) + 'px');
+    sitesBody.style.setProperty('--ry', Math.round(ba.top + ba.height / 2 - br.top) + 'px');
+  }
+  function openSites() {
+    if (!sitesBody || !sitesBall) return;
+    sitesBody.classList.remove('closing');
+    sitesBody.classList.add('open');
+    revealOrigin();
+    sitesBall.classList.add('hide');
+    if (sitesHint) sitesHint.style.display = 'none';
+    sitesBall.setAttribute('aria-expanded', 'true');
+  }
+  function closeSites() {
+    if (!sitesBody || !sitesBall) return;
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    revealOrigin();
+    sitesBody.classList.remove('open');
+    if (reduce) { sitesBody.classList.remove('closing'); }
+    else { sitesBody.classList.add('closing'); }
+    sitesBall.classList.remove('hide');
+    if (sitesHint) sitesHint.style.display = '';
+    sitesBall.setAttribute('aria-expanded', 'false');
+  }
+  if (sitesBall) sitesBall.addEventListener('click', openSites);
+  if (sitesShrink) sitesShrink.addEventListener('click', closeSites);
+  if (sitesBody) sitesBody.addEventListener('animationend', (e) => {
+    if (e.animationName === 'sitesClose') sitesBody.classList.remove('closing');
+  });
+
+  // 回顶部
+  const fab = document.getElementById('fab');
+  if (fab) {
+    fab.addEventListener('click', (e) => {
+      e.preventDefault();
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+      history.replaceState(null, '', '#top');
+    });
+  }
+
+  // 三点菜单
+  const menuBtn = document.getElementById('menuBtn');
+  const moreMenu = document.getElementById('moreMenu');
+  function closeMenu() {
+    if (!moreMenu || !menuBtn) return;
+    moreMenu.classList.remove('open');
+    menuBtn.setAttribute('aria-expanded', 'false');
+  }
+  if (menuBtn && moreMenu) {
+    menuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = moreMenu.classList.toggle('open');
+      menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('click', (e) => {
+      if (moreMenu.classList.contains('open') && !moreMenu.contains(e.target) && e.target !== menuBtn) closeMenu();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+    // 点菜单里的链接（如「扩列」）也把菜单收起来
+    moreMenu.querySelectorAll('a').forEach((a) => a.addEventListener('click', closeMenu));
+  }
+
+  // 复制网址 + 轻提示
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.setAttribute('role', 'status');
+  document.body.appendChild(toast);
+  let toastTimer = null;
+  function showToast(text) {
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+  }
+  const copyUrlBtn = document.getElementById('copyUrlBtn');
+  if (copyUrlBtn) {
+    copyUrlBtn.addEventListener('click', async () => {
+      closeMenu();
+      const url = location.href.split('#')[0]; // 不把 #top 一起复制
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(url);
+          showToast('网址已复制');
+          return;
+        } catch (err) { /* 走下面的兜底 */ }
+      }
+      const input = document.createElement('input');
+      input.value = url;
+      input.setAttribute('readonly', '');
+      input.style.position = 'fixed';
+      input.style.opacity = '0';
+      document.body.appendChild(input);
+      input.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+      input.remove();
+      if (ok) showToast('网址已复制');
+      else showToast('复制失败，长按地址栏试试');
+    });
+  }
+})();
+</script>
+</body>
+</html>
